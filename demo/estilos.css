@@ -1,0 +1,9 @@
+@import "@fontsource-variable/geist";
+@import "../app/globals.css";
+@source "../app";
+@source "../components";
+@source ".";
+
+:root {
+  --font-geist-sans: "Geist Variable";
+}

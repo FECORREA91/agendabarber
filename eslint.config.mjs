@@ -15,6 +15,7 @@ const eslintConfig = defineConfig([
     // The Playwright suite has its own ESLint config.
     "e2e/**",
     ".claude/**",
+    "dist-demo/**",
   ]),
 ]);
 

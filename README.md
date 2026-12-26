@@ -4,6 +4,10 @@
 
 Aplicación web para agendar citas en barberías y salones de belleza. El cliente reserva desde el celular, sin instalar nada ni crear una cuenta, y el negocio administra su agenda desde un panel.
 
+### [Probar la demo](https://fecorrea91.github.io/agendabarber/)
+
+La demo funciona sin servidor: guarda las citas solo en tu navegador, con datos inventados. No escribas datos reales.
+
 ![Página de inicio](docs/capturas/inicio.png)
 
 | Reserva del cliente | Panel del negocio |
@@ -41,6 +45,7 @@ Aplicación web para agendar citas en barberías y salones de belleza. El client
 | Fechas | [date-fns 4](https://date-fns.org) y `@date-fns/tz` |
 | Pruebas unitarias y de integración | [Vitest 5](https://vitest.dev) |
 | Pruebas de extremo a extremo | [Playwright](https://playwright.dev) y [Allure 3](https://allurereport.org) |
+| Demo | [Vite 8](https://vite.dev), publicada en GitHub Pages |
 | Integración continua | GitHub Actions |
 
 ## Cómo funciona
@@ -101,6 +106,7 @@ npm run admin:hash -- "nueva-contraseña"
 | `npm run build` y `npm start` | Compila e inicia en modo producción |
 | `npm test` | Pruebas unitarias y de integración; requiere `npm run db:start` |
 | `npm run typecheck` y `npm run lint` | Revisión de tipos y de estilo |
+| `npm run demo:dev` y `npm run demo:build` | Inicia o compila la demo, sin base de datos |
 | `npm run db:migrate` | Crea una migración tras cambiar el esquema |
 | `npm run db:studio` | Abre el explorador de la base de datos |
 | `npm run db:reset` | **Borra todos los datos** y vuelve a crear la base |
@@ -128,6 +134,7 @@ lib/
   integrations/   Conexión con calendarios
 prisma/         Esquema, migraciones y datos de ejemplo
 scripts/        Base de datos local y configuración inicial
+demo/           Versión para GitHub Pages, con las pantallas de la app
 e2e/            Pruebas con Playwright
 ```
 
