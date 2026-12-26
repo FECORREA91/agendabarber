@@ -1,0 +1,71 @@
+# ── Secretos y entorno ───────────────────────────────────────────────
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+# Credenciales de Google (cuenta de servicio u OAuth)
+credentials*.json
+client_secret*.json
+service-account*.json
+
+# ── Asistentes de IA (configuración interna) ─────────────────────────
+CLAUDE.md
+CLAUDE.local.md
+AGENTS.md
+.claude/
+.cursor/
+# Avisos de licencia de .claude/, que no se publica
+THIRD_PARTY_NOTICES.md
+
+# ── Dependencias ─────────────────────────────────────────────────────
+node_modules/
+.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+
+# ── Compilación y código generado ────────────────────────────────────
+.next/
+/out/
+/build/
+/dist/
+.vercel/
+*.tsbuildinfo
+next-env.d.ts
+/lib/generated/
+
+# ── Base de datos local y respaldos ──────────────────────────────────
+.data/
+*.dump
+*.sql.gz
+*.sqlite
+*.db
+
+# ── Pruebas ──────────────────────────────────────────────────────────
+coverage/
+test-results/
+playwright-report/
+blob-report/
+allure-results/
+allure-report/
+allure-history/
+.auth/
+
+# ── Registros ────────────────────────────────────────────────────────
+*.log
+logs/
+
+# ── Sistema y editores ───────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp

@@ -1,0 +1,197 @@
+// Esquema de AgendaBarber. Todas las fechas se guardan en UTC (timestamptz).
+// La restricción anti-solapamiento de citas vive en la migración SQL
+// (EXCLUDE USING gist), porque Prisma no la puede expresar.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum EstadoCita {
+  PENDIENTE
+  CONFIRMADA
+  CANCELADA
+  COMPLETADA
+  NO_ASISTIO
+}
+
+enum OrigenCita {
+  CLIENTE
+  ADMIN
+}
+
+enum CanalNotificacion {
+  EMAIL
+  WHATSAPP
+}
+
+enum TipoNotificacion {
+  CONFIRMACION
+  RECORDATORIO
+  REAGENDADA
+  CANCELADA
+}
+
+enum EstadoNotificacion {
+  PENDIENTE
+  ENVIADA
+  FALLIDA
+}
+
+/// Configuración del negocio (fila única, id = 1).
+model Ajustes {
+  id                     Int      @id @default(1)
+  nombreNegocio          String
+  direccion              String
+  telefono               String
+  zonaHoraria            String   @default("America/Bogota")
+  intervaloMin           Int      @default(30)
+  antelacionMinReservaMin Int     @default(60)
+  antelacionCancelarMin  Int      @default(120)
+  diasMaxReserva         Int      @default(30)
+  /// Minutos antes de la cita en que se envían recordatorios, p. ej. [1440, 120].
+  recordatoriosMin       Int[]    @default([1440, 120])
+  usarFestivosColombia   Boolean  @default(true)
+  politicaDatosUrl       String   @default("/politica-de-datos")
+  updatedAt              DateTime @updatedAt @db.Timestamptz(3)
+}
+
+model Servicio {
+  id          String             @id @default(cuid())
+  nombre      String
+  descripcion String?
+  duracionMin Int
+  /// Precio en pesos colombianos (sin decimales).
+  precio      Int
+  activo      Boolean            @default(true)
+  orden       Int                @default(0)
+  barberos    BarberoServicio[]
+  citas       Cita[]
+  createdAt   DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime           @updatedAt @db.Timestamptz(3)
+}
+
+model Barbero {
+  id                 String            @id @default(cuid())
+  nombre             String
+  activo             Boolean           @default(true)
+  /// ID del calendario de Google del barbero (fase 2). Si es null se usa el de la barbería.
+  googleCalendarId   String?
+  servicios          BarberoServicio[]
+  horarios           HorarioLaboral[]
+  bloqueos           Bloqueo[]
+  citas              Cita[]
+  createdAt          DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime          @updatedAt @db.Timestamptz(3)
+}
+
+model BarberoServicio {
+  barberoId  String
+  servicioId String
+  barbero    Barbero  @relation(fields: [barberoId], references: [id], onDelete: Cascade)
+  servicio   Servicio @relation(fields: [servicioId], references: [id], onDelete: Cascade)
+
+  @@id([barberoId, servicioId])
+  @@index([servicioId])
+}
+
+/// Franja laboral de un barbero en un día de la semana (0 = domingo … 6 = sábado).
+/// Las horas son minutos desde la medianoche en la zona horaria de la barbería.
+model HorarioLaboral {
+  id        String  @id @default(cuid())
+  barberoId String
+  diaSemana Int
+  inicioMin Int
+  finMin    Int
+  barbero   Barbero @relation(fields: [barberoId], references: [id], onDelete: Cascade)
+
+  @@index([barberoId, diaSemana])
+}
+
+/// Ausencia o descanso. barberoId null = bloquea a toda la barbería.
+model Bloqueo {
+  id        String   @id @default(cuid())
+  barberoId String?
+  inicio    DateTime @db.Timestamptz(3)
+  fin       DateTime @db.Timestamptz(3)
+  motivo    String
+  barbero   Barbero? @relation(fields: [barberoId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([barberoId, inicio])
+}
+
+/// Día festivo adicional (los festivos de Colombia se calculan automáticamente).
+model Festivo {
+  id     String   @id @default(cuid())
+  fecha  DateTime @unique @db.Date
+  nombre String
+}
+
+model Cliente {
+  id              String   @id @default(cuid())
+  nombre          String
+  /// Formato E.164, p. ej. +573001234567.
+  whatsapp        String   @unique
+  email           String
+  aceptoPoliticaEn DateTime @db.Timestamptz(3)
+  citas           Cita[]
+  createdAt       DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime @updatedAt @db.Timestamptz(3)
+}
+
+model Cita {
+  id            String         @id @default(cuid())
+  clienteId     String
+  barberoId     String
+  servicioId    String
+  inicio        DateTime       @db.Timestamptz(3)
+  fin           DateTime       @db.Timestamptz(3)
+  estado        EstadoCita     @default(CONFIRMADA)
+  origen        OrigenCita     @default(CLIENTE)
+  /// Precio del servicio al momento de reservar.
+  precio        Int
+  notas         String?
+  /// Se incrementa al reagendar o cancelar para invalidar enlaces anteriores.
+  tokenVersion  Int            @default(1)
+  googleEventId String?
+  canceladaEn   DateTime?      @db.Timestamptz(3)
+  cliente       Cliente        @relation(fields: [clienteId], references: [id])
+  barbero       Barbero        @relation(fields: [barberoId], references: [id])
+  servicio      Servicio       @relation(fields: [servicioId], references: [id])
+  notificaciones Notificacion[]
+  createdAt     DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime       @updatedAt @db.Timestamptz(3)
+
+  @@index([barberoId, inicio])
+  @@index([inicio])
+  @@index([clienteId])
+}
+
+/// Outbox de notificaciones: cada mensaje se registra aquí y un despachador
+/// lo envía con reintentos.
+model Notificacion {
+  id             String             @id @default(cuid())
+  citaId         String
+  tipo           TipoNotificacion
+  canal          CanalNotificacion
+  estado         EstadoNotificacion @default(PENDIENTE)
+  /// Clave de idempotencia, p. ej. "RECORDATORIO:1440:v2".
+  clave          String
+  enviarEn       DateTime           @db.Timestamptz(3)
+  intentos       Int                @default(0)
+  proximoIntento DateTime           @db.Timestamptz(3)
+  ultimoError    String?
+  /// Mensaje renderizado (solo modo simulado) para inspección en el panel.
+  contenido      String?
+  enviadaEn      DateTime?          @db.Timestamptz(3)
+  cita           Cita               @relation(fields: [citaId], references: [id], onDelete: Cascade)
+  createdAt      DateTime           @default(now()) @db.Timestamptz(3)
+
+  @@unique([citaId, canal, clave])
+  @@index([estado, proximoIntento])
+}

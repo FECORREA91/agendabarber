@@ -1,0 +1,59 @@
+@import "tailwindcss";
+
+/*
+ * Marca FCS Tech: negro, blanco y amarillo.
+ * Toda la interfaz toma sus colores de aquí; no usar colores fijos en los componentes.
+ */
+:root {
+  color-scheme: dark;
+  --marca: #ffd400;
+  --marca-fuerte: #ffe45c;
+  --marca-suave: #2a2503;
+  --sobre-marca: #0a0a0a;
+  --fondo: #000000;
+  --superficie: #111111;
+  --linea: #2e2e2e;
+  --tinta: #ffffff;
+  --tinta-suave: #d6d6d6;
+  --tenue: #a3a3a3;
+}
+
+@theme inline {
+  --color-brand: var(--marca);
+  --color-brand-strong: var(--marca-fuerte);
+  --color-brand-soft: var(--marca-suave);
+  --color-on-brand: var(--sobre-marca);
+  --color-canvas: var(--fondo);
+  --color-surface: var(--superficie);
+  --color-line: var(--linea);
+  --color-ink: var(--tinta);
+  --color-ink-soft: var(--tinta-suave);
+  --color-muted: var(--tenue);
+  --color-danger: #ff8a80;
+  --color-success: #5fd99a;
+  --color-info: #8ab8ff;
+  --font-sans: var(--font-geist-sans), system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), monospace;
+}
+
+body {
+  background: var(--fondo);
+  color: var(--tinta);
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+}
+
+button:not(:disabled) {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--marca);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
